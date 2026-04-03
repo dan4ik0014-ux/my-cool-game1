@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Логикалык Машыктыруучу</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<style>
+    :root {
+    --primary: #4f46e5;
+    --success: #22c55e;
+    --error: #ef4444;
+    --glass: rgba(255, 255, 255, 0.1);
+}
+
+body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background: #0f172a;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+}
+
+.bg-animation {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%);
+    z-index: -1;
+}
+
+.container {
+    width: 90%;
+    max-width: 500px;
+    z-index: 1;
+}
+
+.glass {
+    background: var(--glass);
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+}
+
+.logo { text-align: center; margin-bottom: 10px; letter-spacing: 2px; }
+.logo span { color: #818cf8; }
+
+.stats { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }
+
+.progress-container {
+    width: 100%; height: 6px; background: rgba(255,255,255,0.1);
+    border-radius: 10px; margin-bottom: 25px;
+}
+
+#progress-bar {
+    width: 0%; height: 100%; background: #818cf8;
+    border-radius: 10px; transition: 0.3s;
+}
+
+#question-text { font-size: 18px; line-height: 1.5; margin-bottom: 25px; min-height: 80px; }
+
+#options-grid { display: grid; gap: 12px; }
+
+button {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 15px; border-radius: 12px; color: white;
+    cursor: pointer; transition: 0.2s; font-size: 15px;
+}
+
+button:hover { background: rgba(255,255,255,0.15); transform: translateY(-2px); }
+
+.correct-btn { background: var(--success) !important; border-color: var(--success); }
+.wrong-btn { background: var(--error) !important; border-color: var(--error); }
+
+#feedback-text { height: 20px; margin-top: 15px; text-align: center; font-weight: bold; }
+
+.hidden { display: none; }
+</style>
+<body>
+    <div class="bg-animation"></div>
+    
+    <div class="container">
+        <header>
+            <h1 class="logo">Логикалык<span>суроолор</span></h1>
+            <div class="stats">
+                <span id="level-badge">Деңгээл: Жеңил</span>
+                <span id="score-display">Упай: 0</span>
+            </div>
+            <div class="progress-container">
+                <div id="progress-bar"></div>
+            </div>
+        </header>
+
+        <main id="game-card" class="glass">
+            <div id="question-box">
+                <p id="question-text">Жүктөлүүдө...</p>
+                <div id="options-grid"></div>
+            </div>
+            <p id="feedback-text"></p>
+        </main>
+
+        <div id="result-screen" class="glass hidden">
+            <h2>Оюн аяктады! 🏆</h2>
+            <p id="final-stats"></p>
+            <button onclick="location.reload()">Кайра баштоо</button>
+        </div>
+    </div>
+
+    <script>
+const quizData = [
+    // ЖЕҢИЛ
+    { q: "Асандын атасынын үч уулу бар. Биринчиси - Дүйшөмбү, экинчиси - Шейшемби. Үчүнчүсүнүн аты ким?", a: ["Шаршемби", "Асан", "Жекшемби", "Баткен"], c: "Асан", d: "Жеңил" },
+    { q: "Кайсы айда 28 күн бар?", a: ["Февралда гана", "Январда гана", "Бардык айларда", "Май айында"], c: "Бардык айларда", d: "Жеңил" },
+    { q: "Сандардын ирети: 2, 4, 6, 8, ...?", a: ["9", "12", "11", "10"], c: "10", d: "Жеңил" },
+    { q: "Жарышта 2-орундагы адамды кууп өтсөң, канчанчы болосуң?", a: ["1-орун", "2-орун", "3-орун", "Акыркы"], c: "2-орун", d: "Жеңил" },
+    { q: "5 эже-сиңдинин бирден агасы бар. Үй-бүлөдө канча бала бар?", a: ["10", "5", "6", "11"], c: "6", d: "Жеңил" },
+    // ОРТО
+    { q: "Столдо 3 алма бар. Экөөсүн алдың. Колуңда канча алма калды?", a: ["1", "2", "3", "0"], c: "2", d: "Орто" },
+    { q: "Дарыясы бар - суусу жок, шаары бар - үйү жок. Бул эмне?", a: ["Чөл", "Космос", "Карта", "Түш"], c: "Карта", d: "Орто" },
+    { q: "Мыйзам ченемди тап: 1+4=5, 2+5=12, 3+6=21 болсо, 8+11=?", a: ["19", "96", "40", "52"], c: "96", d: "Орто" },
+    { q: "Асмандан түшөт - секирбейт, сууга түшөт - чөкпөйт. Бул эмне?", a: ["Жамгыр", "Кар", "Топ", "Кум"], c: "Кар", d: "Орто" },
+    { q: "Жамгырда калган таз кишинин эмнеге чачы суу болгон жок?", a: ["Чуркап кетти", "Чачы жок болчу", "Кол чатыры бар", "Үйдө болчу"], c: "Чачы жок болчу", d: "Орто" },
+    // КЫЙЫН
+    { q: "1000 сомуң бар эле. 10 сомдук конфеттен 10ду алдың. Сдача канча?", a: ["900", "0", "Белгисиз", "990"], c: "Белгисиз", d: "Кыйын" },
+    { q: "3 лампа, сыртында 3 өчүргүч. Кайсыныкы экенин кантип билесиң?", a: ["Бирин күйгүзүп күтүү", "Баарын басуу", "Мүмкүн эмес", "Үнүнөн"], c: "Бирин күйгүзүп күтүү", d: "Кыйын" },
+    { q: "9 кг темир оорбу же 9 кг пахтабы?", a: ["Темир", "Пахта", "Экөө тең бирдей", "Пахта оор"], c: "Экөө тең бирдей", d: "Кыйын" },
+    { q: "2 ата жана 2 уул 3 алманы бүтүн бөлүп жешти. Алар канча киши?", a: ["4 киши", "2 киши", "3 киши", "5 киши"], c: "3 киши", d: "Кыйын" },
+    { q: "8809=6, 7111=0, 6666=4 болсо, 1111=?", a: ["1", "4", "0", "8"], c: "0", d: "Кыйын" }
+];
+
+let currentIdx = 0;
+let score = 0;
+
+function loadQuestion() {
+    const q = quizData[currentIdx];
+    document.getElementById('level-badge').textContent = `Деңгээл: ${q.d}`;
+    document.getElementById('question-text').textContent = q.q;
+    document.getElementById('progress-bar').style.width = `${((currentIdx + 1) / quizData.length) * 100}%`;
+    
+    const grid = document.getElementById('options-grid');
+    grid.innerHTML = '';
+    
+    q.a.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.textContent = opt;
+        btn.onclick = () => checkAnswer(opt, btn);
+        grid.appendChild(btn);
+    });
+}
+
+function checkAnswer(ans, btn) {
+    const correct = quizData[currentIdx].c;
+    const buttons = document.querySelectorAll('#options-grid button');
+    buttons.forEach(b => b.disabled = true);
+
+    if (ans === correct) {
+        score++;
+        btn.classList.add('correct-btn');
+        document.getElementById('feedback-text').textContent = "Туура! ✅";
+        document.getElementById('score-display').textContent = `Упай: ${score}`;
+    } else {
+        btn.classList.add('wrong-btn');
+        document.getElementById('feedback-text').textContent = `Ката! Туурасы: ${correct}`;
+    }
+
+    setTimeout(() => {
+        currentIdx++;
+        document.getElementById('feedback-text').textContent = "";
+        if (currentIdx < quizData.length) loadQuestion();
+        else showResults();
+    }, 1500);
+}
+
+function showResults() {
+    document.getElementById('game-card').classList.add('hidden');
+    const resultScreen = document.getElementById('result-screen');
+    resultScreen.classList.remove('hidden');
+    document.getElementById('final-stats').textContent = `Сиз ${quizData.length} суроодон ${score} упай топтодуңуз.`;
+}
+
+loadQuestion();
+    </script>
+</body>
+</html>
